@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Bookstore Management System{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Home / Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-grid">
+    <div class="stat-card purple fade-in">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value" id="total-revenue">$0.00</div>
+        <div class="stat-change positive">
+            <i class="fas fa-arrow-up"></i>
+            <span id="revenue-change">0%</span>
+        </div>
+    </div>
+    
+    <div class="stat-card orange fade-in" style="animation-delay: 0.1s;">
+        <div class="stat-icon">🛒</div>
+        <div class="stat-label">Total Purchases</div>
+        <div class="stat-value" id="total-purchases">0</div>
+        <div class="stat-change positive">
+            <i class="fas fa-arrow-up"></i>
+            <span id="purchases-change">0%</span>
+        </div>
+    </div>
+    
+    <div class="stat-card green fade-in" style="animation-delay: 0.2s;">
+        <div class="stat-icon">👥</div>
+        <div class="stat-label">Active Customers</div>
+        <div class="stat-value" id="active-customers">0</div>
+        <div class="stat-change">
+            <i class="fas fa-users"></i>
+            <span id="customers-shopping">0 shopping</span>
+        </div>
+    </div>
+    
+    <div class="stat-card purple fade-in" style="animation-delay: 0.3s;">
+        <div class="stat-icon">📦</div>
+        <div class="stat-label">Current Stock</div>
+        <div class="stat-value" id="current-stock">0</div>
+        <div class="stat-change negative">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span id="low-stock">0 low stock</span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="grid-2 mb-3">
+    <!-- Revenue Chart -->
+    <div class="card fade-in" style="animation-delay: 0.4s;">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">📈 Revenue Trends</h3>
+            <span class="badge badge-purple">Live</span>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Inventory Chart -->
+    <div class="card fade-in" style="animation-delay: 0.5s;">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">📦 Stock Levels</h3>
+            <span class="badge badge-orange">Live</span>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="inventoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Chart -->
+<div class="card fade-in" style="animation-delay: 0.6s;">
+    <div class="card-header">
+        <h3 class="card-title gradient-text">🎯 Agent Activity</h3>
+        <span class="badge badge-green">Real-time</span>
+    </div>
+    <div class="card-body">
+        <div class="chart-container">
+            <canvas id="activityChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- System Metrics -->
+<div class="grid-3 mt-4">
+    <div class="card fade-in" style="animation-delay: 0.7s;">
+        <div class="card-header">
+            <h3 class="card-title">⚙️ System Metrics</h3>
+        </div>
+        <div class="card-body">
+            <div class="flex-between mb-2">
+                <span>Rules Applied</span>
+                <strong id="rules-applied">0</strong>
+            </div>
+            <div class="flex-between mb-2">
+                <span>Rules Triggered</span>
+                <strong id="rules-triggered">0</strong>
+            </div>
+            <div class="flex-between">
+                <span>Messages Sent</span>
+                <strong id="messages-sent">0</strong>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.8s;">
+        <div class="card-header">
+            <h3 class="card-title">⚠️ Alerts</h3>
+        </div>
+        <div class="card-body">
+            <div class="flex-between mb-2">
+                <span>Low Stock Items</span>
+                <span class="badge badge-orange" id="badge-low-stock">0</span>
+            </div>
+            <div class="flex-between mb-2">
+                <span>Out of Stock</span>
+                <span class="badge badge-red" id="badge-out-stock">0</span>
+            </div>
+            <div class="flex-between">
+                <span>Status</span>
+                <span class="badge badge-green" id="badge-status">Ready</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.9s;">
+        <div class="card-header">
+            <h3 class="card-title">👔 Employees</h3>
+        </div>
+        <div class="card-body">
+            <div class="flex-between mb-2">
+                <span>Restocking</span>
+                <strong id="employees-restocking">0</strong>
+            </div>
+            <div class="flex-between mb-2">
+                <span>Customers Shopping</span>
+                <strong id="customers-shopping-detail">0</strong>
+            </div>
+            <div class="flex-between">
+                <span>Active Tasks</span>
+                <strong id="active-tasks">0</strong>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let revenueChart, inventoryChart, activityChart;
+    
+    // Initialize charts
+    function initCharts() {
+        // Revenue Chart
+        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+        revenueChart = new Chart(revenueCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: [],
+                    borderColor: '#a855f7',
+                    backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }, {
+                    label: 'Purchases',
+                    data: [],
+                    borderColor: '#fb923c',
+                    backgroundColor: 'rgba(251, 146, 60, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#f5f5f5'
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        position: 'left',
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        ticks: { color: '#a3a3a3' },
+                        grid: { display: false }
+                    },
+                    x: {
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    }
+                }
+            }
+        });
+        
+        // Inventory Chart
+        const inventoryCtx = document.getElementById('inventoryChart').getContext('2d');
+        inventoryChart = new Chart(inventoryCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Stock Units',
+                    data: [],
+                    borderColor: '#4ade80',
+                    backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#f5f5f5'
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    },
+                    x: {
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    }
+                }
+            }
+        });
+        
+        // Activity Chart
+        const activityCtx = document.getElementById('activityChart').getContext('2d');
+        activityChart = new Chart(activityCtx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Customers Shopping',
+                    data: [],
+                    backgroundColor: 'rgba(168, 85, 247, 0.7)',
+                    borderColor: '#a855f7',
+                    borderWidth: 2
+                }, {
+                    label: 'Employees Restocking',
+                    data: [],
+                    backgroundColor: 'rgba(251, 146, 60, 0.7)',
+                    borderColor: '#fb923c',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#f5f5f5'
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    },
+                    x: {
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Load metrics
+    async function loadMetrics() {
+        try {
+            const response = await fetch('/api/metrics');
+            const data = await response.json();
+            
+            // Update stat cards
+            document.getElementById('total-revenue').textContent = `$${data.total_revenue.toFixed(2)}`;
+            document.getElementById('total-purchases').textContent = data.total_purchases;
+            document.getElementById('active-customers').textContent = data.active_customers;
+            document.getElementById('current-stock').textContent = data.current_stock;
+            document.getElementById('customers-shopping').textContent = `${data.customers_shopping} shopping`;
+            document.getElementById('low-stock').textContent = `${data.low_stock_alerts} low stock`;
+            
+            // Update system metrics
+            document.getElementById('rules-applied').textContent = data.rules_applied;
+            document.getElementById('rules-triggered').textContent = data.rules_triggered;
+            document.getElementById('messages-sent').textContent = data.messages_sent;
+            document.getElementById('employees-restocking').textContent = data.employees_restocking;
+            document.getElementById('customers-shopping-detail').textContent = data.customers_shopping;
+            document.getElementById('active-tasks').textContent = data.employees_restocking + data.customers_shopping;
+            
+            // Update badges
+            document.getElementById('badge-low-stock').textContent = data.low_stock_alerts;
+            document.getElementById('badge-out-stock').textContent = data.out_of_stock;
+            
+        } catch (error) {
+            console.error('Error loading metrics:', error);
+        }
+    }
+    
+    // Load chart data
+    async function loadChartData() {
+        try {
+            // Revenue chart
+            const revenueResponse = await fetch('/api/charts/revenue');
+            const revenueData = await revenueResponse.json();
+            revenueChart.data.labels = revenueData.labels;
+            revenueChart.data.datasets[0].data = revenueData.revenue;
+            revenueChart.data.datasets[1].data = revenueData.purchases;
+            revenueChart.update();
+            
+            // Inventory chart
+            const inventoryResponse = await fetch('/api/charts/inventory');
+            const inventoryData = await inventoryResponse.json();
+            inventoryChart.data.labels = inventoryData.labels;
+            inventoryChart.data.datasets[0].data = inventoryData.stock;
+            inventoryChart.update();
+            
+            // Activity chart
+            const activityResponse = await fetch('/api/charts/agents');
+            const activityData = await activityResponse.json();
+            activityChart.data.labels = activityData.labels;
+            activityChart.data.datasets[0].data = activityData.shopping;
+            activityChart.data.datasets[1].data = activityData.restocking;
+            activityChart.update();
+            
+        } catch (error) {
+            console.error('Error loading chart data:', error);
+        }
+    }
+    
+    // Load all data
+    function loadData() {
+        loadMetrics();
+        loadChartData();
+    }
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        initCharts();
+        loadData();
+        
+        // Auto-refresh every 5 seconds
+        setInterval(loadData, 5000);
+    });
+</script>
+{% endblock %}

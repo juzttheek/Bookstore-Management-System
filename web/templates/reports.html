@@ -1,0 +1,717 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Bookstore Management System{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block breadcrumb %}Home / Reports{% endblock %}
+
+{% block content %}
+<!-- Report Type Selector -->
+<div class="card mb-3 fade-in">
+    <div class="card-header flex-between">
+        <div class="flex gap-2">
+            <button class="btn btn-primary" onclick="showReport('overview')" id="btn-overview">
+                <i class="fas fa-chart-pie"></i>
+                Overview
+            </button>
+            <button class="btn btn-secondary" onclick="showReport('revenue')" id="btn-revenue">
+                <i class="fas fa-dollar-sign"></i>
+                Revenue
+            </button>
+            <button class="btn btn-secondary" onclick="showReport('inventory')" id="btn-inventory">
+                <i class="fas fa-boxes"></i>
+                Inventory
+            </button>
+            <button class="btn btn-secondary" onclick="showReport('agents')" id="btn-agents">
+                <i class="fas fa-users"></i>
+                Agents
+            </button>
+        </div>
+        <button class="btn btn-success" onclick="refreshReports()">
+            <i class="fas fa-sync-alt"></i>
+            Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Download Report Section -->
+<div class="card mb-3 fade-in" style="animation-delay: 0.1s;">
+    <div class="card-header">
+        <h3 class="card-title">📥 Download Report</h3>
+    </div>
+    <div class="card-body">
+        <div class="flex gap-2" style="align-items: center; flex-wrap: wrap;">
+            <span style="color: var(--text-secondary); margin-right: 10px;">Export current report as:</span>
+            <button class="btn btn-secondary" onclick="downloadReport('pdf')" title="Download as PDF">
+                <i class="fas fa-file-pdf"></i>
+                PDF
+            </button>
+            <button class="btn btn-secondary" onclick="downloadReport('excel')" title="Download as Excel">
+                <i class="fas fa-file-excel"></i>
+                Excel
+            </button>
+            <button class="btn btn-secondary" onclick="downloadReport('csv')" title="Download as CSV">
+                <i class="fas fa-file-csv"></i>
+                CSV
+            </button>
+            <button class="btn btn-secondary" onclick="downloadReport('json')" title="Download as JSON">
+                <i class="fas fa-file-code"></i>
+                JSON
+            </button>
+            <button class="btn btn-secondary" onclick="downloadReport('html')" title="Download as HTML">
+                <i class="fas fa-file-alt"></i>
+                HTML
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Overview Report -->
+<div id="report-overview">
+    <div class="grid-2 mb-3">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h3 class="card-title gradient-text">💰 Revenue Overview</h3>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="overview-revenue-chart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card fade-in" style="animation-delay: 0.1s;">
+            <div class="card-header">
+                <h3 class="card-title gradient-text">📊 Performance Metrics</h3>
+            </div>
+            <div class="card-body">
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="overview-metrics-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.2s;">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">📈 Cumulative Trends</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="overview-trends-chart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Report -->
+<div id="report-revenue" style="display: none;">
+    <div class="stats-grid mb-3">
+        <div class="stat-card purple fade-in">
+            <div class="stat-icon">💰</div>
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-value" id="report-total-revenue">$0.00</div>
+        </div>
+        
+        <div class="stat-card orange fade-in" style="animation-delay: 0.1s;">
+            <div class="stat-icon">🛒</div>
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-value" id="report-total-orders">0</div>
+        </div>
+        
+        <div class="stat-card green fade-in" style="animation-delay: 0.2s;">
+            <div class="stat-icon">📊</div>
+            <div class="stat-label">Avg Order Value</div>
+            <div class="stat-value" id="report-avg-order">$0.00</div>
+        </div>
+        
+        <div class="stat-card purple fade-in" style="animation-delay: 0.3s;">
+            <div class="stat-icon">📚</div>
+            <div class="stat-label">Books Sold</div>
+            <div class="stat-value" id="report-books-sold">0</div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.4s;">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">💸 Revenue & Purchases Timeline</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="revenue-timeline-chart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory Report -->
+<div id="report-inventory" style="display: none;">
+    <div class="stats-grid mb-3">
+        <div class="stat-card green fade-in">
+            <div class="stat-icon">📦</div>
+            <div class="stat-label">Total Stock</div>
+            <div class="stat-value" id="report-total-stock">0</div>
+        </div>
+        
+        <div class="stat-card orange fade-in" style="animation-delay: 0.1s;">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-label">Low Stock Items</div>
+            <div class="stat-value" id="report-low-stock">0</div>
+        </div>
+        
+        <div class="stat-card purple fade-in" style="animation-delay: 0.2s;">
+            <div class="stat-icon">❌</div>
+            <div class="stat-label">Out of Stock</div>
+            <div class="stat-value" id="report-out-stock">0</div>
+        </div>
+        
+        <div class="stat-card green fade-in" style="animation-delay: 0.3s;">
+            <div class="stat-icon">📚</div>
+            <div class="stat-label">Total Books</div>
+            <div class="stat-value" id="report-total-books">0</div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.4s;">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">📦 Stock Level Changes</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="inventory-timeline-chart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Agents Report -->
+<div id="report-agents" style="display: none;">
+    <div class="stats-grid mb-3">
+        <div class="stat-card purple fade-in">
+            <div class="stat-icon">👥</div>
+            <div class="stat-label">Total Customers</div>
+            <div class="stat-value" id="report-total-customers">0</div>
+        </div>
+        
+        <div class="stat-card orange fade-in" style="animation-delay: 0.1s;">
+            <div class="stat-icon">🛒</div>
+            <div class="stat-label">Customers Shopping</div>
+            <div class="stat-value" id="report-customers-shopping">0</div>
+        </div>
+        
+        <div class="stat-card green fade-in" style="animation-delay: 0.2s;">
+            <div class="stat-icon">👔</div>
+            <div class="stat-label">Total Employees</div>
+            <div class="stat-value" id="report-total-employees">0</div>
+        </div>
+        
+        <div class="stat-card purple fade-in" style="animation-delay: 0.3s;">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-label">Employees Working</div>
+            <div class="stat-value" id="report-employees-working">0</div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.4s;">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">🎯 Agent Activity Timeline</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-container">
+                <canvas id="agents-timeline-chart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let charts = {};
+    
+    // Show report
+    function showReport(type) {
+        // Hide all reports
+        document.getElementById('report-overview').style.display = 'none';
+        document.getElementById('report-revenue').style.display = 'none';
+        document.getElementById('report-inventory').style.display = 'none';
+        document.getElementById('report-agents').style.display = 'none';
+        
+        // Reset all buttons
+        document.getElementById('btn-overview').className = 'btn btn-secondary';
+        document.getElementById('btn-revenue').className = 'btn btn-secondary';
+        document.getElementById('btn-inventory').className = 'btn btn-secondary';
+        document.getElementById('btn-agents').className = 'btn btn-secondary';
+        
+        // Show selected report
+        document.getElementById(`report-${type}`).style.display = 'block';
+        document.getElementById(`btn-${type}`).className = 'btn btn-primary';
+        
+        // Load data for selected report
+        loadReportData(type);
+    }
+    
+    // Initialize charts
+    function initCharts() {
+        // Overview Revenue Chart
+        const overviewRevenueCtx = document.getElementById('overview-revenue-chart').getContext('2d');
+        charts.overviewRevenue = new Chart(overviewRevenueCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: [],
+                    borderColor: '#a855f7',
+                    backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#f5f5f5' } }
+                },
+                scales: {
+                    y: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } },
+                    x: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } }
+                }
+            }
+        });
+        
+        // Overview Metrics Chart (Bar)
+        const overviewMetricsCtx = document.getElementById('overview-metrics-chart').getContext('2d');
+        charts.overviewMetrics = new Chart(overviewMetricsCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Purchases', 'Customers', 'Employees', 'Books'],
+                datasets: [{
+                    label: 'Count',
+                    data: [0, 0, 0, 0],
+                    backgroundColor: [
+                        'rgba(168, 85, 247, 0.7)',
+                        'rgba(251, 146, 60, 0.7)',
+                        'rgba(74, 222, 128, 0.7)',
+                        'rgba(239, 68, 68, 0.7)'
+                    ],
+                    borderColor: [
+                        '#a855f7',
+                        '#fb923c',
+                        '#4ade80',
+                        '#ef4444'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } },
+                    x: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } }
+                }
+            }
+        });
+        
+        // Overview Trends Chart
+        const overviewTrendsCtx = document.getElementById('overview-trends-chart').getContext('2d');
+        charts.overviewTrends = new Chart(overviewTrendsCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Revenue',
+                        data: [],
+                        borderColor: '#a855f7',
+                        backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Stock',
+                        data: [],
+                        borderColor: '#4ade80',
+                        backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: 'index' },
+                plugins: {
+                    legend: { labels: { color: '#f5f5f5' } }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        position: 'left',
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        ticks: { color: '#a3a3a3' },
+                        grid: { display: false }
+                    },
+                    x: {
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    }
+                }
+            }
+        });
+        
+        // Revenue Timeline Chart
+        const revenueTimelineCtx = document.getElementById('revenue-timeline-chart').getContext('2d');
+        charts.revenueTimeline = new Chart(revenueTimelineCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Revenue ($)',
+                    data: [],
+                    borderColor: '#a855f7',
+                    backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }, {
+                    label: 'Purchases',
+                    data: [],
+                    borderColor: '#fb923c',
+                    backgroundColor: 'rgba(251, 146, 60, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { intersect: false, mode: 'index' },
+                plugins: { legend: { labels: { color: '#f5f5f5' } } },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        position: 'left',
+                        ticks: { color: '#a3a3a3' },
+                        grid: { color: '#333333' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        ticks: { color: '#a3a3a3' },
+                        grid: { display: false }
+                    },
+                    x: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } }
+                }
+            }
+        });
+        
+        // Inventory Timeline Chart
+        const inventoryTimelineCtx = document.getElementById('inventory-timeline-chart').getContext('2d');
+        charts.inventoryTimeline = new Chart(inventoryTimelineCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Stock Units',
+                    data: [],
+                    borderColor: '#4ade80',
+                    backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#f5f5f5' } } },
+                scales: {
+                    y: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } },
+                    x: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } }
+                }
+            }
+        });
+        
+        // Agents Timeline Chart
+        const agentsTimelineCtx = document.getElementById('agents-timeline-chart').getContext('2d');
+        charts.agentsTimeline = new Chart(agentsTimelineCtx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Customers Shopping',
+                    data: [],
+                    backgroundColor: 'rgba(168, 85, 247, 0.7)',
+                    borderColor: '#a855f7',
+                    borderWidth: 2
+                }, {
+                    label: 'Employees Restocking',
+                    data: [],
+                    backgroundColor: 'rgba(251, 146, 60, 0.7)',
+                    borderColor: '#fb923c',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#f5f5f5' } } },
+                scales: {
+                    y: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } },
+                    x: { ticks: { color: '#a3a3a3' }, grid: { color: '#333333' } }
+                }
+            }
+        });
+    }
+    
+    // Load report data
+    async function loadReportData(type) {
+        if (type === 'overview') {
+            await loadOverviewData();
+        } else if (type === 'revenue') {
+            await loadRevenueData();
+        } else if (type === 'inventory') {
+            await loadInventoryData();
+        } else if (type === 'agents') {
+            await loadAgentsData();
+        }
+    }
+    
+    // Load overview data
+    async function loadOverviewData() {
+        try {
+            // Get all chart data
+            const [revenueResp, inventoryResp, agentsResp, metricsResp] = await Promise.all([
+                fetch('/api/charts/revenue'),
+                fetch('/api/charts/inventory'),
+                fetch('/api/charts/agents'),
+                fetch('/api/metrics')
+            ]);
+            
+            const revenueData = await revenueResp.json();
+            const inventoryData = await inventoryResp.json();
+            const agentsData = await agentsResp.json();
+            const metricsData = await metricsResp.json();
+            
+            // Update revenue chart
+            charts.overviewRevenue.data.labels = revenueData.labels;
+            charts.overviewRevenue.data.datasets[0].data = revenueData.revenue;
+            charts.overviewRevenue.update();
+            
+            // Update metrics bar chart
+            charts.overviewMetrics.data.datasets[0].data = [
+                metricsData.total_purchases,
+                metricsData.active_customers,
+                metricsData.employees_restocking,
+                metricsData.current_stock
+            ];
+            charts.overviewMetrics.update();
+            
+            // Update trends chart
+            charts.overviewTrends.data.labels = revenueData.labels;
+            charts.overviewTrends.data.datasets[0].data = revenueData.revenue;
+            charts.overviewTrends.data.datasets[1].data = inventoryData.stock;
+            charts.overviewTrends.update();
+            
+        } catch (error) {
+            console.error('Error loading overview data:', error);
+        }
+    }
+    
+    // Load revenue data
+    async function loadRevenueData() {
+        try {
+            const [chartResp, metricsResp] = await Promise.all([
+                fetch('/api/charts/revenue'),
+                fetch('/api/metrics')
+            ]);
+            
+            const chartData = await chartResp.json();
+            const metricsData = await metricsResp.json();
+            
+            // Update stats
+            document.getElementById('report-total-revenue').textContent = `$${metricsData.total_revenue.toFixed(2)}`;
+            document.getElementById('report-total-orders').textContent = metricsData.total_purchases;
+            const avgOrder = metricsData.total_purchases > 0 
+                ? metricsData.total_revenue / metricsData.total_purchases 
+                : 0;
+            document.getElementById('report-avg-order').textContent = `$${avgOrder.toFixed(2)}`;
+            document.getElementById('report-books-sold').textContent = metricsData.total_purchases;
+            
+            // Update chart
+            charts.revenueTimeline.data.labels = chartData.labels;
+            charts.revenueTimeline.data.datasets[0].data = chartData.revenue;
+            charts.revenueTimeline.data.datasets[1].data = chartData.purchases;
+            charts.revenueTimeline.update();
+            
+        } catch (error) {
+            console.error('Error loading revenue data:', error);
+        }
+    }
+    
+    // Load inventory data
+    async function loadInventoryData() {
+        try {
+            const [chartResp, metricsResp] = await Promise.all([
+                fetch('/api/charts/inventory'),
+                fetch('/api/metrics')
+            ]);
+            
+            const chartData = await chartResp.json();
+            const metricsData = await metricsResp.json();
+            
+            // Update stats
+            document.getElementById('report-total-stock').textContent = metricsData.current_stock;
+            document.getElementById('report-low-stock').textContent = metricsData.low_stock_alerts;
+            document.getElementById('report-out-stock').textContent = metricsData.out_of_stock;
+            
+            // Get total books from API
+            const booksResp = await fetch('/api/books');
+            const booksData = await booksResp.json();
+            document.getElementById('report-total-books').textContent = booksData.books.length;
+            
+            // Update chart
+            charts.inventoryTimeline.data.labels = chartData.labels;
+            charts.inventoryTimeline.data.datasets[0].data = chartData.stock;
+            charts.inventoryTimeline.update();
+            
+        } catch (error) {
+            console.error('Error loading inventory data:', error);
+        }
+    }
+    
+    // Load agents data
+    async function loadAgentsData() {
+        try {
+            const [chartResp, metricsResp, customersResp, employeesResp] = await Promise.all([
+                fetch('/api/charts/agents'),
+                fetch('/api/metrics'),
+                fetch('/api/customers'),
+                fetch('/api/employees')
+            ]);
+            
+            const chartData = await chartResp.json();
+            const metricsData = await metricsResp.json();
+            const customersData = await customersResp.json();
+            const employeesData = await employeesResp.json();
+            
+            // Update stats
+            document.getElementById('report-total-customers').textContent = customersData.customers.length;
+            document.getElementById('report-customers-shopping').textContent = metricsData.customers_shopping;
+            document.getElementById('report-total-employees').textContent = employeesData.employees.length;
+            document.getElementById('report-employees-working').textContent = metricsData.employees_restocking;
+            
+            // Update chart
+            charts.agentsTimeline.data.labels = chartData.labels;
+            charts.agentsTimeline.data.datasets[0].data = chartData.shopping;
+            charts.agentsTimeline.data.datasets[1].data = chartData.restocking;
+            charts.agentsTimeline.update();
+            
+        } catch (error) {
+            console.error('Error loading agents data:', error);
+        }
+    }
+    
+    // Refresh reports
+    function refreshReports() {
+        const activeReport = ['overview', 'revenue', 'inventory', 'agents'].find(type => 
+            document.getElementById(`report-${type}`).style.display !== 'none'
+        );
+        loadReportData(activeReport || 'overview');
+    }
+    
+    // Download report in specified format
+    async function downloadReport(format) {
+        try {
+            // Determine current active report
+            const activeReport = ['overview', 'revenue', 'inventory', 'agents'].find(type => 
+                document.getElementById(`report-${type}`).style.display !== 'none'
+            ) || 'overview';
+            
+            // Show loading indicator
+            const button = event.target.closest('button');
+            const originalHTML = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Downloading...';
+            button.disabled = true;
+            
+            // Request download from server
+            const response = await fetch(`/api/reports/download?format=${format}&type=${activeReport}`);
+            
+            if (!response.ok) {
+                throw new Error('Download failed');
+            }
+            
+            // Get filename from response header or generate one
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = `bookstore_report_${activeReport}_${new Date().toISOString().split('T')[0]}.${format}`;
+            
+            if (contentDisposition) {
+                const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+                if (filenameMatch) {
+                    filename = filenameMatch[1];
+                }
+            }
+            
+            // Download the file
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            // Restore button
+            button.innerHTML = originalHTML;
+            button.disabled = false;
+            
+            // Show success message
+            console.log(`Report downloaded successfully as ${format.toUpperCase()}`);
+            
+        } catch (error) {
+            console.error('Error downloading report:', error);
+            alert('Failed to download report. Please try again.');
+            
+            // Restore button
+            if (button) {
+                button.innerHTML = originalHTML;
+                button.disabled = false;
+            }
+        }
+    }
+    
+    // Alias for base template refresh
+    function loadData() {
+        refreshReports();
+    }
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        initCharts();
+        loadOverviewData();
+        // Auto-refresh every 10 seconds
+        setInterval(refreshReports, 10000);
+    });
+</script>
+{% endblock %}

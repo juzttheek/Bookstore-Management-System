@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory - Bookstore Management System{% endblock %}
+{% block page_title %}Inventory Management{% endblock %}
+{% block breadcrumb %}Home / Inventory{% endblock %}
+
+{% block content %}
+<!-- Search and Filter -->
+<div class="card mb-3 fade-in">
+    <div class="card-header flex-between">
+        <div class="flex gap-2">
+            <input type="text" id="book-search" class="form-input" placeholder="Search books..." 
+                   onkeyup="filterBooks()" style="width: 300px;">
+            <select id="genre-filter" class="form-select" onchange="filterBooks()" style="width: 200px;">
+                <option value="">All Genres</option>
+            </select>
+        </div>
+        <button class="btn btn-success" onclick="loadBooks()">
+            <i class="fas fa-sync-alt"></i>
+            Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Inventory Stats -->
+<div class="stats-grid mb-3">
+    <div class="stat-card purple fade-in">
+        <div class="stat-icon">📚</div>
+        <div class="stat-label">Total Books</div>
+        <div class="stat-value" id="total-books">0</div>
+    </div>
+    
+    <div class="stat-card green fade-in" style="animation-delay: 0.1s;">
+        <div class="stat-icon">📦</div>
+        <div class="stat-label">Total Stock</div>
+        <div class="stat-value" id="total-stock">0</div>
+    </div>
+    
+    <div class="stat-card orange fade-in" style="animation-delay: 0.2s;">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-label">Low Stock</div>
+        <div class="stat-value" id="low-stock-count">0</div>
+    </div>
+    
+    <div class="stat-card purple fade-in" style="animation-delay: 0.3s;">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value" id="books-revenue">$0.00</div>
+    </div>
+</div>
+
+<!-- Books Table -->
+<div class="card fade-in">
+    <div class="card-header">
+        <h3 class="card-title gradient-text">📚 Book Inventory</h3>
+        <span class="badge badge-purple" id="books-count">0 books</span>
+    </div>
+    <div class="card-body">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ISBN</th>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Genre</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Sales</th>
+                        <th>Total Units</th>
+                        <th>Revenue</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="books-table-body">
+                    <tr>
+                        <td colspan="10" class="text-center">
+                            <div class="spinner" style="margin: 20px auto;"></div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Top Sellers -->
+<div class="grid-2 mt-4">
+    <div class="card fade-in" style="animation-delay: 0.4s;">
+        <div class="card-header">
+            <h3 class="card-title">🏆 Top Sellers</h3>
+        </div>
+        <div class="card-body">
+            <div id="top-sellers">
+                <p class="text-center">Loading...</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.5s;">
+        <div class="card-header">
+            <h3 class="card-title">📊 Genre Distribution</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-container" style="height: 250px;">
+                <canvas id="genreChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let booksData = [];
+    let genreChart;
+    
+    // Initialize genre chart
+    function initGenreChart() {
+        const ctx = document.getElementById('genreChart').getContext('2d');
+        genreChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        'rgba(168, 85, 247, 0.8)',
+                        'rgba(251, 146, 60, 0.8)',
+                        'rgba(74, 222, 128, 0.8)',
+                        'rgba(239, 68, 68, 0.8)',
+                        'rgba(59, 130, 246, 0.8)'
+                    ],
+                    borderColor: '#1e1e1e',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#f5f5f5'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Load books
+    async function loadBooks() {
+        try {
+            const response = await fetch('/api/books');
+            const data = await response.json();
+            booksData = data.books;
+            
+            const tbody = document.getElementById('books-table-body');
+            
+            if (booksData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center">No books found. Run a simulation first.</td></tr>';
+                return;
+            }
+            
+            // Display books
+            displayBooks(booksData);
+            
+            // Update stats
+            updateInventoryStats();
+            
+            // Update genre filter
+            updateGenreFilter();
+            
+            // Update top sellers
+            updateTopSellers();
+            
+            // Update genre chart
+            updateGenreChart();
+            
+        } catch (error) {
+            console.error('Error loading books:', error);
+            document.getElementById('books-table-body').innerHTML = 
+                '<tr><td colspan="10" class="text-center">Error loading books</td></tr>';
+        }
+    }
+    
+    // Display books
+    function displayBooks(books) {
+        const tbody = document.getElementById('books-table-body');
+        tbody.innerHTML = books.map(book => {
+            let statusBadge;
+            if (book.stock === 0) {
+                statusBadge = '<span class="badge badge-red">Out of Stock</span>';
+            } else if (book.stock < 5) {
+                statusBadge = '<span class="badge badge-orange">Low Stock</span>';
+            } else {
+                statusBadge = '<span class="badge badge-green">In Stock</span>';
+            }
+            
+            // Calculate total units (initial + restocked)
+            const totalUnits = (book.initial_stock || 0) + (book.total_restocked || 0);
+            
+            // Highlight if sales > total units (shouldn't happen)
+            const salesStyle = book.sales > totalUnits ? 'color: red; font-weight: bold;' : '';
+            const totalUnitsStyle = book.sales > totalUnits ? 'color: red; font-weight: bold;' : '';
+            
+            return `
+                <tr>
+                    <td><code>${book.isbn}</code></td>
+                    <td><strong>${book.title}</strong></td>
+                    <td>${book.author}</td>
+                    <td><span class="badge badge-purple">${book.genre}</span></td>
+                    <td>$${book.price.toFixed(2)}</td>
+                    <td><strong>${book.stock}</strong></td>
+                    <td style="${salesStyle}">${book.sales}</td>
+                    <td style="${totalUnitsStyle}">${totalUnits}</td>
+                    <td>$${book.revenue.toFixed(2)}</td>
+                    <td>${statusBadge}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    // Update inventory stats
+    function updateInventoryStats() {
+        const totalBooks = booksData.length;
+        const totalStock = booksData.reduce((sum, b) => sum + b.stock, 0);
+        const lowStock = booksData.filter(b => b.stock > 0 && b.stock < 5).length;
+        const revenue = booksData.reduce((sum, b) => sum + b.revenue, 0);
+        
+        document.getElementById('total-books').textContent = totalBooks;
+        document.getElementById('total-stock').textContent = totalStock;
+        document.getElementById('low-stock-count').textContent = lowStock;
+        document.getElementById('books-revenue').textContent = `$${revenue.toFixed(2)}`;
+        document.getElementById('books-count').textContent = `${totalBooks} books`;
+    }
+    
+    // Update genre filter
+    function updateGenreFilter() {
+        const genres = [...new Set(booksData.map(b => b.genre))];
+        const select = document.getElementById('genre-filter');
+        const currentValue = select.value;
+        
+        select.innerHTML = '<option value="">All Genres</option>' + 
+            genres.map(g => `<option value="${g}">${g}</option>`).join('');
+        select.value = currentValue;
+    }
+    
+    // Filter books
+    function filterBooks() {
+        const searchTerm = document.getElementById('book-search').value.toLowerCase();
+        const selectedGenre = document.getElementById('genre-filter').value;
+        
+        const filtered = booksData.filter(book => {
+            const matchesSearch = book.title.toLowerCase().includes(searchTerm) ||
+                                 book.author.toLowerCase().includes(searchTerm) ||
+                                 book.isbn.toLowerCase().includes(searchTerm);
+            const matchesGenre = !selectedGenre || book.genre === selectedGenre;
+            return matchesSearch && matchesGenre;
+        });
+        
+        displayBooks(filtered);
+    }
+    
+    // Update top sellers
+    function updateTopSellers() {
+        const topSellers = [...booksData]
+            .sort((a, b) => b.sales - a.sales)
+            .slice(0, 5);
+        
+        const html = topSellers.map((book, index) => `
+            <div class="flex-between mb-2">
+                <div>
+                    <strong>${index + 1}. ${book.title}</strong>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">${book.author}</div>
+                </div>
+                <span class="badge badge-green">${book.sales} sold</span>
+            </div>
+        `).join('');
+        
+        document.getElementById('top-sellers').innerHTML = html || '<p class="text-center">No sales yet</p>';
+    }
+    
+    // Update genre chart
+    function updateGenreChart() {
+        const genreCounts = {};
+        booksData.forEach(book => {
+            genreCounts[book.genre] = (genreCounts[book.genre] || 0) + 1;
+        });
+        
+        genreChart.data.labels = Object.keys(genreCounts);
+        genreChart.data.datasets[0].data = Object.values(genreCounts);
+        genreChart.update();
+    }
+    
+    // Alias for base template refresh
+    function loadData() {
+        loadBooks();
+    }
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        initGenreChart();
+        loadBooks();
+        // Auto-refresh every 5 seconds
+        setInterval(loadBooks, 5000);
+    });
+</script>
+{% endblock %}

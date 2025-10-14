@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+
+{% block title %}Ontology - Bookstore Management System{% endblock %}
+{% block page_title %}Ontology Viewer{% endblock %}
+{% block breadcrumb %}Home / Ontology{% endblock %}
+
+{% block content %}
+<!-- Ontology Statistics -->
+<div class="stats-grid mb-3">
+    <div class="stat-card purple fade-in">
+        <div class="stat-icon">📚</div>
+        <div class="stat-label">Classes</div>
+        <div class="stat-value" id="ontology-classes">0</div>
+    </div>
+    
+    <div class="stat-card orange fade-in" style="animation-delay: 0.1s;">
+        <div class="stat-icon">🔗</div>
+        <div class="stat-label">Object Properties</div>
+        <div class="stat-value" id="ontology-object-props">0</div>
+    </div>
+    
+    <div class="stat-card green fade-in" style="animation-delay: 0.2s;">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Data Properties</div>
+        <div class="stat-value" id="ontology-data-props">0</div>
+    </div>
+    
+    <div class="stat-card purple fade-in" style="animation-delay: 0.3s;">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-label">Individuals</div>
+        <div class="stat-value" id="ontology-individuals">0</div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="card mb-3 fade-in">
+    <div class="card-header flex-between">
+        <div class="flex gap-2">
+            <button class="btn btn-primary" onclick="showOntologyTab('classes')" id="tab-classes">
+                <i class="fas fa-sitemap"></i>
+                Classes
+            </button>
+            <button class="btn btn-secondary" onclick="showOntologyTab('properties')" id="tab-properties">
+                <i class="fas fa-link"></i>
+                Properties
+            </button>
+            <button class="btn btn-secondary" onclick="showOntologyTab('individuals')" id="tab-individuals">
+                <i class="fas fa-cube"></i>
+                Individuals
+            </button>
+            <button class="btn btn-secondary" onclick="showOntologyTab('rules')" id="tab-rules">
+                <i class="fas fa-code"></i>
+                SWRL Rules
+            </button>
+        </div>
+        <button class="btn btn-success" onclick="loadOntologyData()">
+            <i class="fas fa-sync-alt"></i>
+            Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Classes Tab -->
+<div id="classes-tab" class="fade-in">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">📚 Ontology Classes</h3>
+            <input type="text" id="class-search" class="form-input" placeholder="Search classes..." 
+                   onkeyup="filterClasses()" style="width: 300px;">
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Class Name</th>
+                            <th>Parent Class</th>
+                            <th>Instance Count</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classes-table-body">
+                        <tr>
+                            <td colspan="4" class="text-center">
+                                <div class="spinner" style="margin: 20px auto;"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Properties Tab -->
+<div id="properties-tab" style="display: none;" class="fade-in">
+    <div class="grid-2 mb-3">
+        <!-- Object Properties -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title gradient-text">🔗 Object Properties</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Property Name</th>
+                                <th>Domain</th>
+                                <th>Range</th>
+                            </tr>
+                        </thead>
+                        <tbody id="object-props-table-body">
+                            <tr>
+                                <td colspan="3" class="text-center">
+                                    <div class="spinner" style="margin: 20px auto;"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Properties -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title gradient-text">📊 Data Properties</h3>
+            </div>
+            <div class="card-body">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Property Name</th>
+                                <th>Domain</th>
+                                <th>Range</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-props-table-body">
+                            <tr>
+                                <td colspan="3" class="text-center">
+                                    <div class="spinner" style="margin: 20px auto;"></div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Individuals Tab -->
+<div id="individuals-tab" style="display: none;" class="fade-in">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">🎯 Individuals (Instances)</h3>
+            <div class="flex gap-2">
+                <input type="text" id="individual-search" class="form-input" placeholder="Search individuals..." 
+                       onkeyup="filterIndividuals()" style="width: 300px;">
+                <select id="individual-class-filter" class="form-select" onchange="filterIndividuals()" style="width: 200px;">
+                    <option value="">All Classes</option>
+                </select>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Class</th>
+                            <th>Properties</th>
+                        </tr>
+                    </thead>
+                    <tbody id="individuals-table-body">
+                        <tr>
+                            <td colspan="3" class="text-center">
+                                <div class="spinner" style="margin: 20px auto;"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SWRL Rules Tab -->
+<div id="rules-tab" style="display: none;" class="fade-in">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">⚙️ SWRL Rules</h3>
+            <span class="badge badge-purple" id="rules-count">0 rules</span>
+        </div>
+        <div class="card-body">
+            <div id="rules-container">
+                <div class="text-center">
+                    <div class="spinner" style="margin: 20px auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let ontologyData = {
+        classes: [],
+        objectProperties: [],
+        dataProperties: [],
+        individuals: [],
+        rules: []
+    };
+    
+    // Show ontology tab
+    function showOntologyTab(tab) {
+        // Hide all tabs
+        document.getElementById('classes-tab').style.display = 'none';
+        document.getElementById('properties-tab').style.display = 'none';
+        document.getElementById('individuals-tab').style.display = 'none';
+        document.getElementById('rules-tab').style.display = 'none';
+        
+        // Reset all buttons
+        document.getElementById('tab-classes').className = 'btn btn-secondary';
+        document.getElementById('tab-properties').className = 'btn btn-secondary';
+        document.getElementById('tab-individuals').className = 'btn btn-secondary';
+        document.getElementById('tab-rules').className = 'btn btn-secondary';
+        
+        // Show selected tab
+        document.getElementById(`${tab}-tab`).style.display = 'block';
+        document.getElementById(`tab-${tab}`).className = 'btn btn-primary';
+    }
+    
+    // Load ontology data
+    async function loadOntologyData() {
+        try {
+            const response = await fetch('/api/ontology');
+            const data = await response.json();
+            
+            // Check for errors
+            if (data.error) {
+                console.error('Ontology error:', data.error);
+                showError(data.error);
+                return;
+            }
+            
+            ontologyData = data;
+            
+            // Update statistics
+            document.getElementById('ontology-classes').textContent = data.classes?.length || 0;
+            document.getElementById('ontology-object-props').textContent = data.object_properties?.length || 0;
+            document.getElementById('ontology-data-props').textContent = data.data_properties?.length || 0;
+            document.getElementById('ontology-individuals').textContent = data.individuals?.length || 0;
+            
+            // Update tables
+            updateClassesTable(data.classes || []);
+            updatePropertiesTable(data.object_properties || [], data.data_properties || []);
+            updateIndividualsTable(data.individuals || []);
+            updateRulesDisplay(data.rules || []);
+            
+            // Populate class filter
+            populateClassFilter(data.classes || []);
+            
+        } catch (error) {
+            console.error('Error loading ontology data:', error);
+            showError('Failed to load ontology data. Please ensure the simulation is running.');
+        }
+    }
+    
+    // Show error message
+    function showError(message) {
+        const errorHtml = `
+            <div style="padding: 20px; text-align: center; color: #ff6b6b;">
+                <i class="fas fa-exclamation-triangle" style="font-size: 48px; margin-bottom: 10px;"></i>
+                <h3>Error Loading Ontology</h3>
+                <p>${message}</p>
+                <p style="margin-top: 15px;">
+                    <a href="/simulation" class="btn btn-primary">Go to Simulation</a>
+                    <button onclick="location.reload()" class="btn btn-secondary">Refresh Page</button>
+                </p>
+            </div>
+        `;
+        
+        document.getElementById('classes-table-body').innerHTML = `<tr><td colspan="4">${errorHtml}</td></tr>`;
+    }
+    
+    // Update classes table
+    function updateClassesTable(classes) {
+        const tbody = document.getElementById('classes-table-body');
+        
+        if (classes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center">No classes found</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = classes.map(cls => `
+            <tr>
+                <td><strong>${cls.name}</strong></td>
+                <td>${cls.parent || 'owl:Thing'}</td>
+                <td><span class="badge badge-purple">${cls.instance_count || 0}</span></td>
+                <td>${cls.description || '-'}</td>
+            </tr>
+        `).join('');
+    }
+    
+    // Update properties tables
+    function updatePropertiesTable(objectProps, dataProps) {
+        // Object properties
+        const objTbody = document.getElementById('object-props-table-body');
+        if (objectProps.length === 0) {
+            objTbody.innerHTML = '<tr><td colspan="3" class="text-center">No object properties found</td></tr>';
+        } else {
+            objTbody.innerHTML = objectProps.map(prop => `
+                <tr>
+                    <td><strong>${prop.name}</strong></td>
+                    <td>${prop.domain || '-'}</td>
+                    <td>${prop.range || '-'}</td>
+                </tr>
+            `).join('');
+        }
+        
+        // Data properties
+        const dataTbody = document.getElementById('data-props-table-body');
+        if (dataProps.length === 0) {
+            dataTbody.innerHTML = '<tr><td colspan="3" class="text-center">No data properties found</td></tr>';
+        } else {
+            dataTbody.innerHTML = dataProps.map(prop => `
+                <tr>
+                    <td><strong>${prop.name}</strong></td>
+                    <td>${prop.domain || '-'}</td>
+                    <td>${prop.range || '-'}</td>
+                </tr>
+            `).join('');
+        }
+    }
+    
+    // Update individuals table
+    function updateIndividualsTable(individuals) {
+        const tbody = document.getElementById('individuals-table-body');
+        
+        if (individuals.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center">No individuals found</td></tr>';
+            return;
+        }
+        
+        tbody.innerHTML = individuals.map(ind => {
+            const propsText = ind.properties ? 
+                Object.entries(ind.properties).map(([k, v]) => `${k}: ${v}`).join(', ') : '-';
+            
+            return `
+                <tr>
+                    <td><strong>${ind.name}</strong></td>
+                    <td><span class="badge badge-orange">${ind.class_name}</span></td>
+                    <td><small>${propsText}</small></td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    // Update rules display
+    function updateRulesDisplay(rules) {
+        const container = document.getElementById('rules-container');
+        document.getElementById('rules-count').textContent = `${rules.length} rules`;
+        
+        if (rules.length === 0) {
+            container.innerHTML = '<p class="text-center">No SWRL rules found</p>';
+            return;
+        }
+        
+        container.innerHTML = rules.map((rule, idx) => `
+            <div class="card mb-2" style="background: var(--bg-tertiary);">
+                <div class="card-header">
+                    <h4 style="font-size: 1rem; color: var(--accent-purple);">
+                        <i class="fas fa-code"></i> Rule ${idx + 1}: ${rule.name || 'Unnamed'}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <p style="font-family: monospace; font-size: 0.9rem; color: var(--text-secondary);">
+                        ${rule.rule || rule.description || 'No rule definition available'}
+                    </p>
+                    ${rule.description ? `<p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 10px;">
+                        <strong>Description:</strong> ${rule.description}
+                    </p>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // Populate class filter
+    function populateClassFilter(classes) {
+        const select = document.getElementById('individual-class-filter');
+        const options = classes.map(cls => `<option value="${cls.name}">${cls.name}</option>`).join('');
+        select.innerHTML = '<option value="">All Classes</option>' + options;
+    }
+    
+    // Filter functions
+    function filterClasses() {
+        const searchTerm = document.getElementById('class-search').value.toLowerCase();
+        const tbody = document.getElementById('classes-table-body');
+        const rows = tbody.getElementsByTagName('tr');
+        
+        for (let row of rows) {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        }
+    }
+    
+    function filterIndividuals() {
+        const searchTerm = document.getElementById('individual-search').value.toLowerCase();
+        const classFilter = document.getElementById('individual-class-filter').value;
+        const tbody = document.getElementById('individuals-table-body');
+        const rows = tbody.getElementsByTagName('tr');
+        
+        for (let row of rows) {
+            const text = row.textContent.toLowerCase();
+            const classCell = row.cells[1]?.textContent || '';
+            
+            const matchesSearch = text.includes(searchTerm);
+            const matchesClass = !classFilter || classCell.includes(classFilter);
+            
+            row.style.display = (matchesSearch && matchesClass) ? '' : 'none';
+        }
+    }
+    
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadOntologyData();
+        
+        // Refresh every 10 seconds
+        setInterval(loadOntologyData, 10000);
+    });
+    
+    // Refresh function
+    function refreshData() {
+        const icon = document.getElementById('refresh-icon');
+        icon.classList.add('fa-spin');
+        
+        loadOntologyData().then(() => {
+            setTimeout(() => {
+                icon.classList.remove('fa-spin');
+            }, 500);
+        });
+    }
+</script>
+{% endblock %}

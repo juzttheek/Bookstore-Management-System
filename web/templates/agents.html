@@ -1,0 +1,499 @@
+{% extends "base.html" %}
+
+{% block title %}Agents - Bookstore Management System{% endblock %}
+{% block page_title %}Agents Management{% endblock %}
+{% block breadcrumb %}Home / Agents{% endblock %}
+
+{% block content %}
+<!-- Tabs -->
+<div class="card mb-3 fade-in">
+    <div class="card-header flex-between">
+        <div class="flex gap-2">
+            <button class="btn btn-primary" onclick="showTab('customers')" id="tab-customers">
+                <i class="fas fa-user"></i>
+                Customers
+            </button>
+            <button class="btn btn-secondary" onclick="showTab('employees')" id="tab-employees">
+                <i class="fas fa-user-tie"></i>
+                Employees
+            </button>
+            <button class="btn btn-secondary" onclick="showTab('books')" id="tab-books">
+                <i class="fas fa-book"></i>
+                Books (Ontology)
+            </button>
+        </div>
+        <button class="btn btn-success" onclick="loadAgents()">
+            <i class="fas fa-sync-alt"></i>
+            Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Customers Tab -->
+<div id="customers-tab" class="fade-in">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">👥 Customers</h3>
+            <div class="flex gap-2">
+                <input type="text" id="customer-search" class="form-input" placeholder="Search customers..." 
+                       onkeyup="filterCustomers()" style="width: 300px;">
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Loyalty Points</th>
+                            <th>Orders</th>
+                            <th>Total Spent</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customers-table-body">
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                <div class="spinner" style="margin: 20px auto;"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Employees Tab -->
+<div id="employees-tab" style="display: none;" class="fade-in">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">👔 Employees</h3>
+            <div class="flex gap-2">
+                <input type="text" id="employee-search" class="form-input" placeholder="Search employees..." 
+                       onkeyup="filterEmployees()" style="width: 300px;">
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Employee ID</th>
+                            <th>Position</th>
+                            <th>Tasks Completed</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employees-table-body">
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                <div class="spinner" style="margin: 20px auto;"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Books Tab (Ontology Instances) -->
+<div id="books-tab" style="display: none;" class="fade-in">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title gradient-text">📚 Books (Ontology Instances)</h3>
+            <div class="flex gap-2">
+                <input type="text" id="book-search" class="form-input" placeholder="Search books..." 
+                       onkeyup="filterBooks()" style="width: 300px;">
+                <select id="genre-filter" class="form-input" onchange="filterBooks()" style="width: 200px;">
+                    <option value="">All Genres</option>
+                </select>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info mb-3">
+                <i class="fas fa-info-circle"></i>
+                <strong>Note:</strong> Books are ontology instances (not agents). They represent the inventory catalog.
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ISBN</th>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Genre</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Sales</th>
+                            <th>Revenue</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="books-table-body">
+                        <tr>
+                            <td colspan="9" class="text-center">
+                                <div class="spinner" style="margin: 20px auto;"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="grid-3 mt-4">
+    <div class="card fade-in" style="animation-delay: 0.2s;">
+        <div class="card-header">
+            <h3 class="card-title">📊 Customer Stats</h3>
+        </div>
+        <div class="card-body">
+            <div class="flex-between mb-2">
+                <span>Total Customers</span>
+                <strong id="total-customers">0</strong>
+            </div>
+            <div class="flex-between mb-2">
+                <span>Shopping Now</span>
+                <span class="badge badge-purple" id="shopping-now">0</span>
+            </div>
+            <div class="flex-between">
+                <span>Avg. Loyalty Points</span>
+                <strong id="avg-loyalty">0</strong>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.3s;">
+        <div class="card-header">
+            <h3 class="card-title">💰 Revenue Stats</h3>
+        </div>
+        <div class="card-body">
+            <div class="flex-between mb-2">
+                <span>Total Revenue</span>
+                <strong id="total-revenue-agents">$0.00</strong>
+            </div>
+            <div class="flex-between mb-2">
+                <span>Avg. Order Value</span>
+                <strong id="avg-order-value">$0.00</strong>
+            </div>
+            <div class="flex-between">
+                <span>Total Orders</span>
+                <strong id="total-orders">0</strong>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card fade-in" style="animation-delay: 0.4s;">
+        <div class="card-header">
+            <h3 class="card-title">👔 Employee Stats</h3>
+        </div>
+        <div class="card-body">
+            <div class="flex-between mb-2">
+                <span>Total Employees</span>
+                <strong id="total-employees">0</strong>
+            </div>
+            <div class="flex-between mb-2">
+                <span>Restocking Now</span>
+                <span class="badge badge-orange" id="restocking-now">0</span>
+            </div>
+            <div class="flex-between">
+                <span>Tasks Completed</span>
+                <strong id="total-tasks">0</strong>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let customersData = [];
+    let employeesData = [];
+    let booksData = [];
+    
+    // Show tab
+    function showTab(tab) {
+        const customersTab = document.getElementById('customers-tab');
+        const employeesTab = document.getElementById('employees-tab');
+        const booksTab = document.getElementById('books-tab');
+        const customersBtn = document.getElementById('tab-customers');
+        const employeesBtn = document.getElementById('tab-employees');
+        const booksBtn = document.getElementById('tab-books');
+        
+        // Hide all tabs
+        customersTab.style.display = 'none';
+        employeesTab.style.display = 'none';
+        booksTab.style.display = 'none';
+        
+        // Reset all buttons to secondary
+        customersBtn.className = 'btn btn-secondary';
+        employeesBtn.className = 'btn btn-secondary';
+        booksBtn.className = 'btn btn-secondary';
+        
+        // Show selected tab
+        if (tab === 'customers') {
+            customersTab.style.display = 'block';
+            customersBtn.className = 'btn btn-primary';
+        } else if (tab === 'employees') {
+            employeesTab.style.display = 'block';
+            employeesBtn.className = 'btn btn-primary';
+        } else if (tab === 'books') {
+            booksTab.style.display = 'block';
+            booksBtn.className = 'btn btn-primary';
+        }
+    }
+    
+    // Load customers
+    async function loadCustomers() {
+        try {
+            const response = await fetch('/api/customers');
+            const data = await response.json();
+            customersData = data.customers;
+            
+            const tbody = document.getElementById('customers-table-body');
+            
+            if (customersData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No customers found. Run a simulation first.</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = customersData.map(customer => `
+                <tr>
+                    <td>${customer.id}</td>
+                    <td>${customer.name}</td>
+                    <td>${customer.email}</td>
+                    <td><span class="badge badge-purple">${customer.loyalty_points}</span></td>
+                    <td>${customer.orders}</td>
+                    <td>$${customer.total_spent.toFixed(2)}</td>
+                    <td>
+                        ${customer.state === 'shopping' 
+                            ? '<span class="badge badge-green">Shopping</span>' 
+                            : '<span class="badge badge-orange">Idle</span>'}
+                    </td>
+                </tr>
+            `).join('');
+            
+            // Update stats
+            updateCustomerStats();
+            
+        } catch (error) {
+            console.error('Error loading customers:', error);
+            document.getElementById('customers-table-body').innerHTML = 
+                '<tr><td colspan="7" class="text-center">Error loading customers</td></tr>';
+        }
+    }
+    
+    // Load employees
+    async function loadEmployees() {
+        try {
+            const response = await fetch('/api/employees');
+            const data = await response.json();
+            employeesData = data.employees;
+            
+            const tbody = document.getElementById('employees-table-body');
+            
+            if (employeesData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No employees found. Run a simulation first.</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = employeesData.map(employee => `
+                <tr>
+                    <td>${employee.id}</td>
+                    <td>${employee.name}</td>
+                    <td><code>${employee.employee_id}</code></td>
+                    <td><span class="badge badge-purple">${employee.position}</span></td>
+                    <td>${employee.tasks_completed}</td>
+                    <td>
+                        ${employee.state === 'restocking' 
+                            ? '<span class="badge badge-orange">Restocking</span>' 
+                            : '<span class="badge badge-green">Idle</span>'}
+                    </td>
+                </tr>
+            `).join('');
+            
+            // Update stats
+            updateEmployeeStats();
+            
+        } catch (error) {
+            console.error('Error loading employees:', error);
+            document.getElementById('employees-table-body').innerHTML = 
+                '<tr><td colspan="6" class="text-center">Error loading employees</td></tr>';
+        }
+    }
+    
+    // Update customer stats
+    function updateCustomerStats() {
+        const totalCustomers = customersData.length;
+        const shoppingNow = customersData.filter(c => c.state === 'shopping').length;
+        const avgLoyalty = totalCustomers > 0 
+            ? Math.round(customersData.reduce((sum, c) => sum + c.loyalty_points, 0) / totalCustomers)
+            : 0;
+        const totalRevenue = customersData.reduce((sum, c) => sum + c.total_spent, 0);
+        const totalOrders = customersData.reduce((sum, c) => sum + c.orders, 0);
+        const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+        
+        document.getElementById('total-customers').textContent = totalCustomers;
+        document.getElementById('shopping-now').textContent = shoppingNow;
+        document.getElementById('avg-loyalty').textContent = avgLoyalty;
+        document.getElementById('total-revenue-agents').textContent = `$${totalRevenue.toFixed(2)}`;
+        document.getElementById('avg-order-value').textContent = `$${avgOrderValue.toFixed(2)}`;
+        document.getElementById('total-orders').textContent = totalOrders;
+    }
+    
+    // Update employee stats
+    function updateEmployeeStats() {
+        const totalEmployees = employeesData.length;
+        const restockingNow = employeesData.filter(e => e.state === 'restocking').length;
+        const totalTasks = employeesData.reduce((sum, e) => sum + e.tasks_completed, 0);
+        
+        document.getElementById('total-employees').textContent = totalEmployees;
+        document.getElementById('restocking-now').textContent = restockingNow;
+        document.getElementById('total-tasks').textContent = totalTasks;
+    }
+    
+    // Filter customers
+    function filterCustomers() {
+        const searchTerm = document.getElementById('customer-search').value.toLowerCase();
+        const filteredData = customersData.filter(customer => 
+            customer.name.toLowerCase().includes(searchTerm) ||
+            customer.email.toLowerCase().includes(searchTerm)
+        );
+        
+        const tbody = document.getElementById('customers-table-body');
+        tbody.innerHTML = filteredData.map(customer => `
+            <tr>
+                <td>${customer.id}</td>
+                <td>${customer.name}</td>
+                <td>${customer.email}</td>
+                <td><span class="badge badge-purple">${customer.loyalty_points}</span></td>
+                <td>${customer.orders}</td>
+                <td>$${customer.total_spent.toFixed(2)}</td>
+                <td>
+                    ${customer.state === 'shopping' 
+                        ? '<span class="badge badge-green">Shopping</span>' 
+                        : '<span class="badge badge-orange">Idle</span>'}
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    // Filter employees
+    function filterEmployees() {
+        const searchTerm = document.getElementById('employee-search').value.toLowerCase();
+        const filteredData = employeesData.filter(employee => 
+            employee.name.toLowerCase().includes(searchTerm) ||
+            employee.employee_id.toLowerCase().includes(searchTerm) ||
+            employee.position.toLowerCase().includes(searchTerm)
+        );
+        
+        const tbody = document.getElementById('employees-table-body');
+        tbody.innerHTML = filteredData.map(employee => `
+            <tr>
+                <td>${employee.id}</td>
+                <td>${employee.name}</td>
+                <td><code>${employee.employee_id}</code></td>
+                <td><span class="badge badge-purple">${employee.position}</span></td>
+                <td>${employee.tasks_completed}</td>
+                <td>
+                    ${employee.state === 'restocking' 
+                        ? '<span class="badge badge-orange">Restocking</span>' 
+                        : '<span class="badge badge-green">Idle</span>'}
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    // Load all agents
+    function loadAgents() {
+        loadCustomers();
+        loadEmployees();
+        loadBooks();
+    }
+    
+    // Load books
+    async function loadBooks() {
+        try {
+            const response = await fetch('/api/books');
+            const data = await response.json();
+            booksData = data.books;
+            
+            const tbody = document.getElementById('books-table-body');
+            
+            if (booksData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center">No books found. Run a simulation first.</td></tr>';
+                return;
+            }
+            
+            // Populate genre filter
+            const genres = [...new Set(booksData.map(book => book.genre))];
+            const genreFilter = document.getElementById('genre-filter');
+            genreFilter.innerHTML = '<option value="">All Genres</option>' +
+                genres.map(genre => `<option value="${genre}">${genre}</option>`).join('');
+            
+            filterBooks();
+        } catch (error) {
+            console.error('Error loading books:', error);
+        }
+    }
+    
+    // Filter books
+    function filterBooks() {
+        const searchTerm = document.getElementById('book-search')?.value.toLowerCase() || '';
+        const selectedGenre = document.getElementById('genre-filter')?.value || '';
+        
+        const filtered = booksData.filter(book => {
+            const matchesSearch = book.title.toLowerCase().includes(searchTerm) ||
+                                book.author.toLowerCase().includes(searchTerm) ||
+                                book.isbn.toLowerCase().includes(searchTerm);
+            const matchesGenre = !selectedGenre || book.genre === selectedGenre;
+            return matchesSearch && matchesGenre;
+        });
+        
+        const tbody = document.getElementById('books-table-body');
+        tbody.innerHTML = filtered.map(book => {
+            let statusBadge = '';
+            if (book.status === 'out_of_stock') {
+                statusBadge = '<span class="badge badge-alert">Out of Stock</span>';
+            } else if (book.status === 'low_stock') {
+                statusBadge = '<span class="badge badge-orange">Low Stock</span>';
+            } else {
+                statusBadge = '<span class="badge badge-green">In Stock</span>';
+            }
+            
+            return `
+                <tr>
+                    <td>${book.isbn}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td><span class="badge badge-purple">${book.genre}</span></td>
+                    <td>$${book.price.toFixed(2)}</td>
+                    <td>${book.stock}</td>
+                    <td>${book.sales}</td>
+                    <td>$${book.revenue.toFixed(2)}</td>
+                    <td>${statusBadge}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    // Alias for base template refresh
+    function loadData() {
+        loadAgents();
+    }
+    
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAgents();
+        // Auto-refresh every 5 seconds
+        setInterval(loadAgents, 5000);
+    });
+</script>
+{% endblock %}
