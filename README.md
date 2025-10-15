@@ -1,6 +1,6 @@
-# Ontology-Based Multi-Agent System
+# Bookstore-Management-System
 
-[![Python Tests](https://github.com/juzttheek/bookstore-management-system/actions/workflows/python-tests.yml/badge.svg)](https://github.com/juzttheek/bookstore-management-system/actions/workflows/python-tests.yml)
+[![Python Tests](https://github.com/juzttheek/Bookstore-Management-System/actions/workflows/python-tests.yml/badge.svg)](https://github.com/juzttheek/Bookstore-Management-System/actions/workflows/python-tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 
@@ -414,7 +414,7 @@ Contributions are welcome! Please see our [contributing guidelines](CONTRIBUTING
 ## Contact
 juzttheek - 40-bce-0016@kdu.ac.lk
 
-Project Link: [https://github.com/juzttheek/bookstore-management-system](https://github.com/juzttheek/bookstore-management-system)
+Project Link: [https://github.com/juzttheek/Bookstore-Management-System](https://github.com/juzttheek/Bookstore-Management-System)
 
 ## Acknowledgments
 - [Owlready2](https://owlready2.readthedocs.io/) for ontology management
